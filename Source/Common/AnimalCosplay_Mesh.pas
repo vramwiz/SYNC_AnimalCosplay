@@ -24,6 +24,7 @@ type
   TAnimalMesh = record
     Vertices: TArray<TVertexColorNorm>;
     AnchorWidth, AnchorHeight: Integer;
+    HasTransparency: Boolean;
   end;
 
   TAnimalMeshBuilder = record
@@ -35,16 +36,17 @@ type
     FHalfSpacing, FOutlineWidth: Single;
     FStyle: Integer;
     FOutlineColor: Cardinal;
+    FHasTransparency: Boolean;
     function Rotate(const V: TVec3): TVec3;
     function Transform(const V: TSurfaceVertex; Color: Cardinal;
-      FlatInRealStyle: Boolean): TVertexColorNorm;
+      FlatInRealStyle: Boolean; Opacity: Single): TVertexColorNorm;
     procedure AppendTriangle(const A, B, C: TVertexColorNorm);
     function OutlineVertex(V: TVertexColorNorm; Weight: Single): TVertexColorNorm;
   public
     // 原点を付け根とし、左右一対の部位では鏡像も生成する。
     procedure Init(const Settings: TAnimalCosplaySettings; Paired: Boolean);
     procedure Triangle(const A, B, C: TSurfaceVertex; Color: Cardinal;
-      FlatInRealStyle: Boolean = False);
+      FlatInRealStyle: Boolean = False; Opacity: Single = 1);
     // 頂点列の所有権と、オブジェクト原点を基準にしたアンカー寸法を返す。
     function Finish: TAnimalMesh;
   end;
@@ -135,6 +137,7 @@ begin
   FSin := Vec(SX, SY, SZ);
   FCos := Vec(CX, CY, CZ);
   FStyle := Settings.Style;
+  FHasTransparency := False;
   FOutlineWidth := 1.85 * Body * Sqrt(Settings.Width*Settings.Height) / 100;
   FOutlineColor := Settings.BodyColor;
 end;
@@ -154,7 +157,7 @@ begin
 end;
 
 function TAnimalMeshBuilder.Transform(const V: TSurfaceVertex; Color: Cardinal;
-  FlatInRealStyle: Boolean): TVertexColorNorm;
+  FlatInRealStyle: Boolean; Opacity: Single): TVertexColorNorm;
 var
   P, N: TVec3;
   Diffuse, Light, Lift: Single;
@@ -186,7 +189,7 @@ begin
   Result.R := ColorChannel(Color, 16, Light, Lift);
   Result.G := ColorChannel(Color, 8, Light, Lift);
   Result.B := ColorChannel(Color, 0, Light, Lift);
-  Result.A := 1;
+  Result.A := Opacity;
   Result.NX := N.X;
   Result.NY := N.Y;
   Result.NZ := N.Z;
@@ -236,7 +239,7 @@ begin
 end;
 
 procedure TAnimalMeshBuilder.Triangle(const A, B, C: TSurfaceVertex; Color: Cardinal;
-  FlatInRealStyle: Boolean);
+  FlatInRealStyle: Boolean; Opacity: Single);
 var
   FaceNormal: TVec3;
   VA, VB, VC, OA, OB, OC: TVertexColorNorm;
@@ -244,9 +247,10 @@ var
 begin
   FaceNormal := Cross(Subtract(B.Position, A.Position), Subtract(C.Position, A.Position));
   if Dot(FaceNormal, FaceNormal) < 1E-12 then Exit;
-  VA := Transform(A, Color, FlatInRealStyle);
-  VB := Transform(B, Color, FlatInRealStyle);
-  VC := Transform(C, Color, FlatInRealStyle);
+  VA := Transform(A, Color, FlatInRealStyle, Opacity);
+  VB := Transform(B, Color, FlatInRealStyle, Opacity);
+  VC := Transform(C, Color, FlatInRealStyle, Opacity);
+  FHasTransparency := FHasTransparency or (Opacity < 1);
   // DrawPoly の表面を時計回りに揃え、外周線は逆向きに送る。
   Reverse := Dot(FaceNormal, Add(Add(A.Normal, B.Normal), C.Normal)) >= 0;
   if (FStyle = StyleAnime) and (A.OutlineWeight+B.OutlineWeight+C.OutlineWeight > 0) then
@@ -267,6 +271,7 @@ begin
   Result.Vertices := FVertices;
   Result.AnchorWidth := Ceil(FExtentX*2 + 2);
   Result.AnchorHeight := Ceil(FExtentY*2 + 2);
+  Result.HasTransparency := FHasTransparency;
   FVertices := nil;
   FCount := 0;
 end;

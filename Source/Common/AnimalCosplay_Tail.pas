@@ -1,15 +1,15 @@
-﻿unit AnimalCosplay_CatTail;
+﻿unit AnimalCosplay_Tail;
 
 // Copyright (c) 2026 VRAMの魔術師
 // SPDX-License-Identifier: GPL-3.0-only
-// 猫の尻尾の中心線に沿って断面を並べ、付け根を原点とする一体のメッシュを作る。
+// 尻尾の中心線に沿って断面を並べ、猫と悪魔の尻尾に共通の形状調整を適用する。
 
 interface
 
 uses AnimalCosplay_Settings, AnimalCosplay_Mesh;
 
 // 正面向けの尻尾を返す。原点は腰側の断面中心。
-function BuildCatTail(const Settings: TAnimalCosplaySettings): TAnimalMesh;
+function BuildTail(const Settings: TAnimalCosplaySettings): TAnimalMesh;
 
 implementation
 
@@ -100,17 +100,59 @@ begin
   Result.OutlineWeight := 1;
 end;
 
-function BuildCatTail(const Settings: TAnimalCosplaySettings): TAnimalMesh;
+procedure BuildArrowhead(var Mesh: TAnimalMeshBuilder; const Center, Along, Front, Across: TVec3;
+  MirrorX: Boolean; Color: Cardinal);
+const
+  Outline: array[0..3] of record Along, Across: Single; end = (
+    (Along:-4; Across:-16),
+    (Along:33; Across:0),
+    (Along:-4; Across:16),
+    (Along:1.5; Across:0));
+var
+  FrontEdge, BackEdge: array[0..High(Outline)] of TSurfaceVertex;
+  A, B: TSurfaceVertex;
+  P, EdgeNormal, Back: TVec3;
+  I, Next: Integer;
+begin
+  Back := Scale(Front, -1);
+  // 芯に重なる矢じりは薄い布張りの部品とし、表裏の中央だけをわずかに膨らませる。
+  for I := Low(Outline) to High(Outline) do
+  begin
+    P := Add(Center, Add(Scale(Along, Outline[I].Along), Scale(Across, Outline[I].Across)));
+    FrontEdge[I] := TailSurface(Add(P, Scale(Front, 1.2)), Front, 0, MirrorX);
+    BackEdge[I] := TailSurface(Add(P, Scale(Back, 1.2)), Back, 0, MirrorX);
+  end;
+  A := TailSurface(Add(Center, Add(Scale(Along, 10), Scale(Front, 2.5))), Front, 0, MirrorX);
+  B := TailSurface(Add(Center, Add(Scale(Along, 10), Scale(Back, 2.5))), Back, 0, MirrorX);
+  for I := Low(Outline) to High(Outline) do
+  begin
+    Next := (I+1) mod Length(Outline);
+    Mesh.Triangle(A, FrontEdge[I], FrontEdge[Next], Color);
+    Mesh.Triangle(B, BackEdge[Next], BackEdge[I], Color);
+    // TailSurface が反転済みの頂点を用い、縁の法線も同じ鏡像へそろえる。
+    EdgeNormal := Normalize(Cross(Subtract(FrontEdge[I].Position, BackEdge[I].Position),
+      Subtract(FrontEdge[Next].Position, FrontEdge[I].Position)));
+    if MirrorX then EdgeNormal := Scale(EdgeNormal, -1);
+    Mesh.Triangle(TailSurface(FrontEdge[I].Position, EdgeNormal, 0),
+      TailSurface(BackEdge[I].Position, EdgeNormal, 0),
+      TailSurface(BackEdge[Next].Position, EdgeNormal, 0), Color);
+    Mesh.Triangle(TailSurface(FrontEdge[I].Position, EdgeNormal, 0),
+      TailSurface(BackEdge[Next].Position, EdgeNormal, 0),
+      TailSurface(FrontEdge[Next].Position, EdgeNormal, 0), Color);
+  end;
+end;
+
+function BuildTail(const Settings: TAnimalCosplaySettings): TAnimalMesh;
 var
   Mesh: TAnimalMeshBuilder;
   Path: TTailPath;
   FrontAxis: TVec3;
-  MirrorX: Boolean;
+  MirrorX, WithArrowhead: Boolean;
   Body: array[0..BodySteps] of TTailSection;
   Rings: array[0..LastRing, 0..Sides-1] of TSurfaceVertex;
   I, J, Segment, Prev, Next, Corner: Integer;
   T, PathT, Angle, S, C, TipSin, TipCos: Double;
-  RadiusSlope, Detail: Single;
+  RadiusSlope, Detail, RadiusFactor: Single;
   P, TangentDelta, RadiusVector, N, Center, Along, U, V, RootNormal: TVec3;
   Root, Pole, A, B: TSurfaceVertex;
 begin
@@ -118,6 +160,9 @@ begin
   Mesh.Init(Settings, False);
   ConfigurePath(Settings, Path, FrontAxis);
   MirrorX := Settings.TailBend < 0;
+  WithArrowhead := Settings.Species = SpeciesDevil;
+  RadiusFactor := 1;
+  if WithArrowhead then RadiusFactor := 0.38;
 
   for I := 0 to BodySteps-1 do
   begin
@@ -138,10 +183,10 @@ begin
     Segment := I div StepsPerSegment;
     T := (I mod StepsPerSegment)/StepsPerSegment;
     Body[I].Center := BezierPoint(Path[Segment], T);
-    Body[I].Radius := TailRadius(Body[I].Distance/Body[BodySteps].Distance);
+    Body[I].Radius := TailRadius(Body[I].Distance/Body[BodySteps].Distance)*RadiusFactor;
   end;
   Body[BodySteps].Center := Path[High(Path),3];
-  Body[BodySteps].Radius := TailRadius(1);
+  Body[BodySteps].Radius := TailRadius(1)*RadiusFactor;
 
   for I := 0 to LastRing do
   begin
@@ -178,6 +223,7 @@ begin
       // リアルの面にだけ細かな明暗が出るよう、円周に沿って弱い毛並みを付ける。
       Detail := (0.032*Sin(7*Angle+1.8*Sin(12*PathT)) +
         0.018*Sin(11*Angle-9*PathT))*TipCos;
+      if WithArrowhead then Detail := 0;
       Rings[I,J] := TailSurface(P, N, Detail, MirrorX);
     end;
   end;
@@ -197,6 +243,8 @@ begin
     end;
     Mesh.Triangle(Pole, Rings[LastRing,J], Rings[LastRing,Corner], Settings.BodyColor);
   end;
+  if WithArrowhead then
+    BuildArrowhead(Mesh, Body[BodySteps].Center, Along, U, V, MirrorX, Settings.BodyColor);
   Result := Mesh.Finish;
 end;
 

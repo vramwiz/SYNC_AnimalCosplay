@@ -18,18 +18,27 @@ implementation
 uses System.Math, AviUtl2FilterTypes, PluginFilterTable;
 
 const
+  SpeciesName = '種類';
   PartName = '部位';
   EarBaseCurveName = '付け根カーブ';
   HairLengthName = '耳毛の長さ';
   TailBendName = '左右カーブ';
   TailDroopName = '先端の垂れ';
   SpacingName = '左右間隔';
+  BodyColorName = '本体色';
   AccentColorName = '補助色';
   FurColorName = '毛色';
-  SpeciesOptions: array[0..1] of TFILTER_ITEM_SELECT_ITEM = (
-    (Name: '猫'; Value: SpeciesCat), (Name: nil; Value: 0));
-  PartOptions: array[0..7] of TFILTER_ITEM_SELECT_ITEM = (
-    (Name: '耳'; Value: PartEar), (Name: '尻尾'; Value: PartTail),
+  HeadColorName = '頭の色';
+  BackColorName = '背中の色';
+  FairyFlowerColorName = '花の色';
+  FairyWingColorName = '羽の色';
+  SpeciesOptions: array[0..4] of TFILTER_ITEM_SELECT_ITEM = (
+    (Name: '猫'; Value: SpeciesCat), (Name: '悪魔'; Value: SpeciesDevil),
+    (Name: '天使'; Value: SpeciesAngel), (Name: '妖精'; Value: SpeciesFairy),
+    (Name: nil; Value: 0));
+  PartOptions: array[0..8] of TFILTER_ITEM_SELECT_ITEM = (
+    (Name: '頭'; Value: PartHead), (Name: '背中'; Value: PartBack),
+    (Name: '尻尾'; Value: PartTail),
     (Name: '右手'; Value: PartHandRight), (Name: '左手'; Value: PartHandLeft),
     (Name: '右足'; Value: PartFootRight), (Name: '左足'; Value: PartFootLeft),
     (Name: 'ヒゲ'; Value: PartWhiskers), (Name: nil; Value: 0));
@@ -45,10 +54,18 @@ var
   TailBendItem, TailDroopItem: TFILTER_ITEM_TRACK;
   ColorGroup: TFILTER_ITEM_GROUP;
   BodyColorItem, AccentColorItem, FurColorItem: TFILTER_ITEM_COLOR;
+  AngelHaloColorItem, AngelWingColorItem: TFILTER_ITEM_COLOR;
+  FairyFlowerColorItem, FairyWingColorItem: TFILTER_ITEM_COLOR;
   EarBaseCurveHideRule, HairLengthHideRule: TFILTER_ITEM_HIDE_RULE;
   SpacingHideRules: array[PartTail..PartFootLeft] of TFILTER_ITEM_HIDE_RULE;
   AccentColorHideRule, WhiskerAccentHideRule, FurColorHideRule: TFILTER_ITEM_HIDE_RULE;
   TailBendHideRule, TailDroopHideRule: TFILTER_ITEM_HIDE_RULE;
+  NonCatBaseCurveRule, NonCatHairLengthRule, NonCatAccentRule,
+    NonCatFurRule: TFILTER_ITEM_HIDE_RULE;
+  AngelBodyColorRule, NonAngelHeadColorRule, NonAngelBackColorRule,
+    NonHeadColorRule, NonBackColorRule: TFILTER_ITEM_HIDE_RULE;
+  FairyBodyColorRule, NonFairyFlowerColorRule, NonFairyWingColorRule,
+    NonFairyHeadColorRule, NonFairyBackColorRule: TFILTER_ITEM_HIDE_RULE;
 
 procedure RegisterColor(var Item: TFILTER_ITEM_COLOR; Name: PWideChar; RGB: Cardinal);
 begin
@@ -59,8 +76,8 @@ procedure RegisterAnimalCosplayParameters;
 var
   Part: Integer;
 begin
-  AddSelect(SpeciesItem, '種類', SpeciesCat, @SpeciesOptions[0]);
-  AddSelect(PartItem, PartName, PartEar, @PartOptions[0]);
+  AddSelect(SpeciesItem, SpeciesName, SpeciesCat, @SpeciesOptions[0]);
+  AddSelect(PartItem, PartName, PartHead, @PartOptions[0]);
   AddSelect(StyleItem, '描画スタイル', StyleReal, @StyleOptions[0]);
 
   AddTrack(BodyScaleItem, '本体拡大率', DefaultScale, 1, 400, 0.1);
@@ -77,20 +94,38 @@ begin
   AddTrack(TailDroopItem, TailDroopName, DefaultTailDroop, 0, 200, 1);
 
   AddGroup(ColorGroup, '色', 1);
-  RegisterColor(BodyColorItem, '本体色', DefaultBodyColor);
+  RegisterColor(BodyColorItem, BodyColorName, DefaultBodyColor);
   RegisterColor(AccentColorItem, AccentColorName, DefaultAccentColor);
   RegisterColor(FurColorItem, FurColorName, DefaultFurColor);
+  RegisterColor(AngelHaloColorItem, HeadColorName, DefaultAngelHaloColor);
+  RegisterColor(AngelWingColorItem, BackColorName, DefaultAngelWingColor);
+  RegisterColor(FairyFlowerColorItem, FairyFlowerColorName, DefaultFairyFlowerColor);
+  RegisterColor(FairyWingColorItem, FairyWingColorName, DefaultFairyWingColor);
 
   // 旧ホストで後続項目の登録に影響しないよう、非表示条件は最後に置く。
-  AddHideRule(EarBaseCurveHideRule, EarBaseCurveName, PartName, HIDE_RULE_NOT_EQUAL, PartEar);
-  AddHideRule(HairLengthHideRule, HairLengthName, PartName, HIDE_RULE_NOT_EQUAL, PartEar);
+  AddHideRule(EarBaseCurveHideRule, EarBaseCurveName, PartName, HIDE_RULE_NOT_EQUAL, PartHead);
+  AddHideRule(HairLengthHideRule, HairLengthName, PartName, HIDE_RULE_NOT_EQUAL, PartHead);
   for Part := Low(SpacingHideRules) to High(SpacingHideRules) do
     AddHideRule(SpacingHideRules[Part], SpacingName, PartName, HIDE_RULE_EQUAL, Part);
   AddHideRule(AccentColorHideRule, AccentColorName, PartName, HIDE_RULE_EQUAL, PartTail);
   AddHideRule(WhiskerAccentHideRule, AccentColorName, PartName, HIDE_RULE_EQUAL, PartWhiskers);
-  AddHideRule(FurColorHideRule, FurColorName, PartName, HIDE_RULE_NOT_EQUAL, PartEar);
+  AddHideRule(FurColorHideRule, FurColorName, PartName, HIDE_RULE_NOT_EQUAL, PartHead);
   AddHideRule(TailBendHideRule, TailBendName, PartName, HIDE_RULE_NOT_EQUAL, PartTail);
   AddHideRule(TailDroopHideRule, TailDroopName, PartName, HIDE_RULE_NOT_EQUAL, PartTail);
+  AddHideRule(NonCatBaseCurveRule, EarBaseCurveName, SpeciesName, HIDE_RULE_NOT_EQUAL, SpeciesCat);
+  AddHideRule(NonCatHairLengthRule, HairLengthName, SpeciesName, HIDE_RULE_NOT_EQUAL, SpeciesCat);
+  AddHideRule(NonCatAccentRule, AccentColorName, SpeciesName, HIDE_RULE_NOT_EQUAL, SpeciesCat);
+  AddHideRule(NonCatFurRule, FurColorName, SpeciesName, HIDE_RULE_NOT_EQUAL, SpeciesCat);
+  AddHideRule(AngelBodyColorRule, BodyColorName, SpeciesName, HIDE_RULE_EQUAL, SpeciesAngel);
+  AddHideRule(NonAngelHeadColorRule, HeadColorName, SpeciesName, HIDE_RULE_NOT_EQUAL, SpeciesAngel);
+  AddHideRule(NonHeadColorRule, HeadColorName, PartName, HIDE_RULE_NOT_EQUAL, PartHead);
+  AddHideRule(NonAngelBackColorRule, BackColorName, SpeciesName, HIDE_RULE_NOT_EQUAL, SpeciesAngel);
+  AddHideRule(NonBackColorRule, BackColorName, PartName, HIDE_RULE_NOT_EQUAL, PartBack);
+  AddHideRule(FairyBodyColorRule, BodyColorName, SpeciesName, HIDE_RULE_EQUAL, SpeciesFairy);
+  AddHideRule(NonFairyFlowerColorRule, FairyFlowerColorName, SpeciesName, HIDE_RULE_NOT_EQUAL, SpeciesFairy);
+  AddHideRule(NonFairyHeadColorRule, FairyFlowerColorName, PartName, HIDE_RULE_NOT_EQUAL, PartHead);
+  AddHideRule(NonFairyWingColorRule, FairyWingColorName, SpeciesName, HIDE_RULE_NOT_EQUAL, SpeciesFairy);
+  AddHideRule(NonFairyBackColorRule, FairyWingColorName, PartName, HIDE_RULE_NOT_EQUAL, PartBack);
 end;
 
 function TrackValue(const Item: TFILTER_ITEM_TRACK; Fallback: Single): Single;
@@ -125,6 +160,18 @@ begin
   Result.BodyColor := ColorValue(BodyColorItem);
   Result.AccentColor := ColorValue(AccentColorItem);
   Result.FurColor := ColorValue(FurColorItem);
+  case Result.Species of
+    SpeciesAngel:
+      case Result.Part of
+        PartHead: Result.BodyColor := ColorValue(AngelHaloColorItem);
+        PartBack: Result.BodyColor := ColorValue(AngelWingColorItem);
+      end;
+    SpeciesFairy:
+      case Result.Part of
+        PartHead: Result.BodyColor := ColorValue(FairyFlowerColorItem);
+        PartBack: Result.BodyColor := ColorValue(FairyWingColorItem);
+      end;
+  end;
 end;
 
 end.

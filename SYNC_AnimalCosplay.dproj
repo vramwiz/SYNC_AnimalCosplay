@@ -94,10 +94,16 @@
         <DCCReference Include="Source\Common\AnimalCosplay_Settings.pas"/>
         <DCCReference Include="Source\Common\AnimalCosplay_Mesh.pas"/>
         <DCCReference Include="Source\Common\AnimalCosplay_CatEar.pas"/>
-        <DCCReference Include="Source\Common\AnimalCosplay_CatTail.pas"/>
+        <DCCReference Include="Source\Common\AnimalCosplay_Tail.pas"/>
         <DCCReference Include="Source\Common\AnimalCosplay_CatPaw.pas"/>
         <DCCReference Include="Source\Common\AnimalCosplay_CatFoot.pas"/>
         <DCCReference Include="Source\Common\AnimalCosplay_CatWhiskers.pas"/>
+        <DCCReference Include="Source\Common\AnimalCosplay_DevilHorn.pas"/>
+        <DCCReference Include="Source\Common\AnimalCosplay_DevilWings.pas"/>
+        <DCCReference Include="Source\Common\AnimalCosplay_AngelHalo.pas"/>
+        <DCCReference Include="Source\Common\AnimalCosplay_AngelWings.pas"/>
+        <DCCReference Include="Source\Common\AnimalCosplay_FairyCrown.pas"/>
+        <DCCReference Include="Source\Common\AnimalCosplay_FairyWings.pas"/>
         <DCCReference Include="Source\Plugin\Filter\AnimalCosplay_Renderer.pas"/>
         <DCCReference Include="Source\Plugin\Filter\AnimalCosplay_Parameters.pas"/>
         <DCCReference Include="Source\Plugin\Filter\SYNC_AnimalCosplay_FilterPlugin.pas"/>

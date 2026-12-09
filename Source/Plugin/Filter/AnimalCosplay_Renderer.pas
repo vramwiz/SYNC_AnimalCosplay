@@ -27,8 +27,10 @@ type
 implementation
 
 uses System.Math, System.SysUtils, System.Generics.Collections, System.Generics.Defaults,
-  AnimalCosplay_CatEar, AnimalCosplay_CatTail, AnimalCosplay_CatPaw, AnimalCosplay_CatFoot,
-  AnimalCosplay_CatWhiskers;
+  AnimalCosplay_CatEar, AnimalCosplay_Tail, AnimalCosplay_CatPaw, AnimalCosplay_CatFoot,
+  AnimalCosplay_CatWhiskers, AnimalCosplay_DevilHorn, AnimalCosplay_DevilWings,
+  AnimalCosplay_AngelHalo, AnimalCosplay_AngelWings, AnimalCosplay_FairyCrown,
+  AnimalCosplay_FairyWings;
 
 const
   WhitePixel: TPIXEL_RGBA = (R:255; G:255; B:255; A:255);
@@ -45,14 +47,32 @@ begin
   if (Length(FMesh.Vertices) > 0) and CompareMem(@FSettings, @Settings, SizeOf(Settings)) then
     Exit;
   FMesh := Default(TAnimalMesh);
-  if Settings.Species = SpeciesCat then
-    case Settings.Part of
-      PartEar: FMesh := BuildCatEar(Settings);
-      PartTail: FMesh := BuildCatTail(Settings);
-      PartHandRight, PartHandLeft: FMesh := BuildCatPaw(Settings);
-      PartFootRight, PartFootLeft: FMesh := BuildCatFoot(Settings);
-      PartWhiskers: FMesh := BuildCatWhiskers(Settings);
-    end;
+  case Settings.Species of
+    SpeciesCat:
+      case Settings.Part of
+        PartHead: FMesh := BuildCatEar(Settings);
+        PartTail: FMesh := BuildTail(Settings);
+        PartHandRight, PartHandLeft: FMesh := BuildCatPaw(Settings);
+        PartFootRight, PartFootLeft: FMesh := BuildCatFoot(Settings);
+        PartWhiskers: FMesh := BuildCatWhiskers(Settings);
+      end;
+    SpeciesDevil:
+      case Settings.Part of
+        PartHead: FMesh := BuildDevilHorn(Settings);
+        PartBack: FMesh := BuildDevilWings(Settings);
+        PartTail: FMesh := BuildTail(Settings);
+      end;
+    SpeciesAngel:
+      case Settings.Part of
+        PartHead: FMesh := BuildAngelHalo(Settings);
+        PartBack: FMesh := BuildAngelWings(Settings);
+      end;
+    SpeciesFairy:
+      case Settings.Part of
+        PartHead: FMesh := BuildFairyCrown(Settings);
+        PartBack: FMesh := BuildFairyWings(Settings);
+      end;
+  end;
   FSettings := Settings;
   FSortedValid := False;
 end;
@@ -136,7 +156,8 @@ begin
   CameraDepth := (Video^.Object_^.Flag and OBJECT_FLAG_CAMERA_TARGET) <> 0;
   if HasCameraAPI and Assigned(Video^.GetCameraMode) then
     CameraDepth := Video^.GetCameraMode() <> 0;
-  if CameraDepth and (not HasOutput or (Output.Alpha >= 1)) then
+  // 半透明の羽はカメラ使用時も奥の面から重ねる。
+  if CameraDepth and not FMesh.HasTransparency and (not HasOutput or (Output.Alpha >= 1)) then
     Vertices := FMesh.Vertices
   else
   begin

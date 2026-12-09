@@ -8,13 +8,17 @@ interface
 
 const
   SpeciesCat = 0;
-  PartEar = 0;
+  SpeciesDevil = 1;
+  SpeciesAngel = 2;
+  SpeciesFairy = 3;
+  PartHead = 0;
   PartTail = 1;
   PartHandRight = 2;
   PartHandLeft = 3;
   PartFootRight = 4;
   PartFootLeft = 5;
   PartWhiskers = 6;
+  PartBack = 7;
   StyleReal = 0;
   StyleIllustration = 1;
   StyleAnime = 2;
@@ -27,6 +31,10 @@ const
   DefaultBodyColor = $534D59;
   DefaultAccentColor = $E69CA4;
   DefaultFurColor = $E9D4CD;
+  DefaultAngelHaloColor = $DDB65F;
+  DefaultAngelWingColor = $F1EEE8;
+  DefaultFairyFlowerColor = $FFF6E8;
+  DefaultFairyWingColor = $CBF1E2;
 
 type
   TAnimalCosplaySettings = record
