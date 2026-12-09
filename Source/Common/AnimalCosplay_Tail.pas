@@ -8,7 +8,7 @@ interface
 
 uses AnimalCosplay_Settings, AnimalCosplay_Mesh;
 
-// 正面向けの尻尾を返す。原点は腰側の断面中心。
+// 腰元を基準に尻尾を作り、全頂点を Z=0 の奥に収めたメッシュを返す。
 function BuildTail(const Settings: TAnimalCosplaySettings): TAnimalMesh;
 
 implementation
@@ -23,6 +23,7 @@ const
   TipSteps = 8;
   Sides = 28;
   TipLevelY = -17;
+  TailPlaneClearance = 1.0;
 
   // 正面では腰元から垂直に下がり、右へ回って斜め上へ伸び、先端が垂れる。
   // Z は腰の後方へ回り込む奥行き。単位は標準拡大率のピクセル。
@@ -152,7 +153,7 @@ var
   Rings: array[0..LastRing, 0..Sides-1] of TSurfaceVertex;
   I, J, Segment, Prev, Next, Corner: Integer;
   T, PathT, Angle, S, C, TipSin, TipCos: Double;
-  RadiusSlope, Detail, RadiusFactor: Single;
+  RadiusSlope, Detail, RadiusFactor, NearestZ, DepthOffset: Single;
   P, TangentDelta, RadiusVector, N, Center, Along, U, V, RootNormal: TVec3;
   Root, Pole, A, B: TSurfaceVertex;
 begin
@@ -246,6 +247,14 @@ begin
   if WithArrowhead then
     BuildArrowhead(Mesh, Body[BodySteps].Center, Along, U, V, MirrorX, Settings.BodyColor);
   Result := Mesh.Finish;
+  // 回転・拡大とアニメの縁取りを含む、最も手前の頂点を基準にする。
+  NearestZ := TailPlaneClearance;
+  for I := 0 to High(Result.Vertices) do
+    NearestZ := Min(NearestZ, Result.Vertices[I].Z);
+  DepthOffset := TailPlaneClearance - NearestZ;
+  if DepthOffset > 0 then
+    for I := 0 to High(Result.Vertices) do
+      Result.Vertices[I].Z := Result.Vertices[I].Z + DepthOffset;
 end;
 
 end.
