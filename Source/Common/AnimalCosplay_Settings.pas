@@ -14,6 +14,7 @@ const
   PartHandLeft = 3;
   PartFootRight = 4;
   PartFootLeft = 5;
+  PartWhiskers = 6;
   StyleReal = 0;
   StyleIllustration = 1;
   StyleAnime = 2;

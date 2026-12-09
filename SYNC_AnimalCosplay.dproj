@@ -97,6 +97,7 @@
         <DCCReference Include="Source\Common\AnimalCosplay_CatTail.pas"/>
         <DCCReference Include="Source\Common\AnimalCosplay_CatPaw.pas"/>
         <DCCReference Include="Source\Common\AnimalCosplay_CatFoot.pas"/>
+        <DCCReference Include="Source\Common\AnimalCosplay_CatWhiskers.pas"/>
         <DCCReference Include="Source\Plugin\Filter\AnimalCosplay_Renderer.pas"/>
         <DCCReference Include="Source\Plugin\Filter\AnimalCosplay_Parameters.pas"/>
         <DCCReference Include="Source\Plugin\Filter\SYNC_AnimalCosplay_FilterPlugin.pas"/>

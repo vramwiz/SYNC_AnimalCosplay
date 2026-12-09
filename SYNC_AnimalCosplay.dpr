@@ -17,6 +17,7 @@ uses
   AnimalCosplay_CatTail in 'Source\Common\AnimalCosplay_CatTail.pas',
   AnimalCosplay_CatPaw in 'Source\Common\AnimalCosplay_CatPaw.pas',
   AnimalCosplay_CatFoot in 'Source\Common\AnimalCosplay_CatFoot.pas',
+  AnimalCosplay_CatWhiskers in 'Source\Common\AnimalCosplay_CatWhiskers.pas',
   AnimalCosplay_Renderer in 'Source\Plugin\Filter\AnimalCosplay_Renderer.pas',
   AnimalCosplay_Parameters in 'Source\Plugin\Filter\AnimalCosplay_Parameters.pas',
   SYNC_AnimalCosplay_FilterPlugin in 'Source\Plugin\Filter\SYNC_AnimalCosplay_FilterPlugin.pas';

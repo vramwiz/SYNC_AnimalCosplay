@@ -27,7 +27,8 @@ type
 implementation
 
 uses System.Math, System.SysUtils, System.Generics.Collections, System.Generics.Defaults,
-  AnimalCosplay_CatEar, AnimalCosplay_CatTail, AnimalCosplay_CatPaw, AnimalCosplay_CatFoot;
+  AnimalCosplay_CatEar, AnimalCosplay_CatTail, AnimalCosplay_CatPaw, AnimalCosplay_CatFoot,
+  AnimalCosplay_CatWhiskers;
 
 const
   WhitePixel: TPIXEL_RGBA = (R:255; G:255; B:255; A:255);
@@ -50,6 +51,7 @@ begin
       PartTail: FMesh := BuildCatTail(Settings);
       PartHandRight, PartHandLeft: FMesh := BuildCatPaw(Settings);
       PartFootRight, PartFootLeft: FMesh := BuildCatFoot(Settings);
+      PartWhiskers: FMesh := BuildCatWhiskers(Settings);
     end;
   FSettings := Settings;
   FSortedValid := False;

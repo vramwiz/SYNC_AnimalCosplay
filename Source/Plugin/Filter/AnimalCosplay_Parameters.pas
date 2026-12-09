@@ -28,11 +28,11 @@ const
   FurColorName = '毛色';
   SpeciesOptions: array[0..1] of TFILTER_ITEM_SELECT_ITEM = (
     (Name: '猫'; Value: SpeciesCat), (Name: nil; Value: 0));
-  PartOptions: array[0..6] of TFILTER_ITEM_SELECT_ITEM = (
+  PartOptions: array[0..7] of TFILTER_ITEM_SELECT_ITEM = (
     (Name: '耳'; Value: PartEar), (Name: '尻尾'; Value: PartTail),
     (Name: '右手'; Value: PartHandRight), (Name: '左手'; Value: PartHandLeft),
     (Name: '右足'; Value: PartFootRight), (Name: '左足'; Value: PartFootLeft),
-    (Name: nil; Value: 0));
+    (Name: 'ヒゲ'; Value: PartWhiskers), (Name: nil; Value: 0));
   StyleOptions: array[0..3] of TFILTER_ITEM_SELECT_ITEM = (
     (Name: 'リアル'; Value: StyleReal), (Name: 'イラスト'; Value: StyleIllustration),
     (Name: 'アニメ'; Value: StyleAnime), (Name: nil; Value: 0));
@@ -45,8 +45,9 @@ var
   TailBendItem, TailDroopItem: TFILTER_ITEM_TRACK;
   ColorGroup: TFILTER_ITEM_GROUP;
   BodyColorItem, AccentColorItem, FurColorItem: TFILTER_ITEM_COLOR;
-  EarBaseCurveHideRule, HairLengthHideRule, EarSpacingHideRule: TFILTER_ITEM_HIDE_RULE;
-  AccentColorHideRule, FurColorHideRule: TFILTER_ITEM_HIDE_RULE;
+  EarBaseCurveHideRule, HairLengthHideRule: TFILTER_ITEM_HIDE_RULE;
+  SpacingHideRules: array[PartTail..PartFootLeft] of TFILTER_ITEM_HIDE_RULE;
+  AccentColorHideRule, WhiskerAccentHideRule, FurColorHideRule: TFILTER_ITEM_HIDE_RULE;
   TailBendHideRule, TailDroopHideRule: TFILTER_ITEM_HIDE_RULE;
 
 procedure RegisterColor(var Item: TFILTER_ITEM_COLOR; Name: PWideChar; RGB: Cardinal);
@@ -55,6 +56,8 @@ begin
 end;
 
 procedure RegisterAnimalCosplayParameters;
+var
+  Part: Integer;
 begin
   AddSelect(SpeciesItem, '種類', SpeciesCat, @SpeciesOptions[0]);
   AddSelect(PartItem, PartName, PartEar, @PartOptions[0]);
@@ -81,8 +84,10 @@ begin
   // 旧ホストで後続項目の登録に影響しないよう、非表示条件は最後に置く。
   AddHideRule(EarBaseCurveHideRule, EarBaseCurveName, PartName, HIDE_RULE_NOT_EQUAL, PartEar);
   AddHideRule(HairLengthHideRule, HairLengthName, PartName, HIDE_RULE_NOT_EQUAL, PartEar);
-  AddHideRule(EarSpacingHideRule, SpacingName, PartName, HIDE_RULE_NOT_EQUAL, PartEar);
+  for Part := Low(SpacingHideRules) to High(SpacingHideRules) do
+    AddHideRule(SpacingHideRules[Part], SpacingName, PartName, HIDE_RULE_EQUAL, Part);
   AddHideRule(AccentColorHideRule, AccentColorName, PartName, HIDE_RULE_EQUAL, PartTail);
+  AddHideRule(WhiskerAccentHideRule, AccentColorName, PartName, HIDE_RULE_EQUAL, PartWhiskers);
   AddHideRule(FurColorHideRule, FurColorName, PartName, HIDE_RULE_NOT_EQUAL, PartEar);
   AddHideRule(TailBendHideRule, TailBendName, PartName, HIDE_RULE_NOT_EQUAL, PartTail);
   AddHideRule(TailDroopHideRule, TailDroopName, PartName, HIDE_RULE_NOT_EQUAL, PartTail);
